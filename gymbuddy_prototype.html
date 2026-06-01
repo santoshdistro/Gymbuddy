@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>GymBuddy — Interactive Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0B1120;
+    --surface: #131E30;
+    --card: #1A2840;
+    --border: #243350;
+    --border2: #2E4060;
+    --text: #E8EFF8;
+    --muted: #8899AA;
+    --dim: #4A5F78;
+    --green: #22C55E;
+    --green-dark: #16A34A;
+    --green-glow: rgba(34,197,94,0.15);
+    --red: #EF4444;
+    --red-glow: rgba(239,68,68,0.12);
+    --gold: #F59E0B;
+    --gold2: #10B981;
+    --blue: #3B82F6;
+    --navy-avatar: #1E3A5F;
+  }
+  html, body { height: 100%; background: #060D18; display: flex; align-items: center; justify-content: center; font-family: 'DM Sans', sans-serif; }
+
+  .phone-shell {
+    width: 390px;
+    height: 844px;
+    background: var(--bg);
+    border-radius: 44px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 0 10px #0A0F1A, 0 0 0 11px #1A2840, 0 40px 80px rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .status-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 28px 8px;
+    font-size: 12px; font-weight: 600; color: var(--text);
+    flex-shrink: 0;
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .status-icons i { font-size: 14px; }
+
+  .app-body { flex: 1; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1); overflow: hidden; }
+  .screen.active { transform: translateX(0); }
+  .screen.back { transform: translateX(-30%); }
+
+  .nav-bar {
+    display: flex; background: #0A1020; border-top: 1px solid var(--border);
+    padding: 10px 0 20px; flex-shrink: 0;
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: none; border: none; color: var(--dim); cursor: pointer;
+    font-size: 9px; font-family: 'DM Sans', sans-serif; font-weight: 500;
+    letter-spacing: 0.06em; text-transform: uppercase; transition: color 0.2s;
+  }
+  .nav-btn i { font-size: 22px; }
+  .nav-btn.active { color: var(--green); }
+
+  /* ---- SCROLLABLE CONTENT ---- */
+  .scroll { flex: 1; overflow-y: auto; }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  /* ---- HEADER ---- */
+  .hdr { padding: 18px 22px 12px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .logo { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 900; letter-spacing: 0.04em; color: var(--green); }
+  .avatar-circle {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #0B1120;
+  }
+
+  /* ---- WALLET BAR ---- */
+  .wallet-bar {
+    margin: 0 16px 14px;
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .wallet-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .wallet-amount { font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 800; color: var(--green); line-height: 1; }
+  .wallet-sub { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .wallet-badge {
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(34,197,94,0.08); border: 0.5px solid rgba(34,197,94,0.25);
+    border-radius: 10px; padding: 5px 10px;
+    font-size: 11px; color: var(--green); font-weight: 500;
+  }
+
+  /* ---- SECTION LABEL ---- */
+  .sec-lbl { font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); padding: 0 22px 10px; }
+
+  /* ---- CHALLENGE CARDS ---- */
+  .c-card {
+    margin: 0 14px 12px;
+    background: var(--card);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.12s, border-color 0.2s;
+    position: relative;
+  }
+  .c-card:active { transform: scale(0.98); }
+  .c-card.win-border { border-color: var(--green); }
+  .c-card.lose-border { border-color: var(--red); }
+
+  .c-card-top { padding: 14px 16px 10px; display: flex; align-items: flex-start; justify-content: space-between; }
+  .c-card-title { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: 0.02em; }
+  .c-card-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .live-pill {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(34,197,94,0.1); border: 0.5px solid rgba(34,197,94,0.3);
+    border-radius: 20px; padding: 3px 9px; font-size: 10px; color: var(--green); font-weight: 600;
+  }
+  .risk-pill {
+    background: rgba(239,68,68,0.1); border: 0.5px solid rgba(239,68,68,0.3);
+    border-radius: 20px; padding: 3px 9px; font-size: 10px; color: var(--red); font-weight: 600;
+  }
+  .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulseA 1.4s infinite; }
+  @keyframes pulseA { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+  .c-prog-area { padding: 0 16px 10px; }
+  .prog-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .prog-lbl { font-size: 11px; color: var(--dim); width: 46px; }
+  .prog-bg { flex: 1; height: 5px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+  .pf-green { background: linear-gradient(90deg, #16A34A, #22C55E); }
+  .pf-red { background: linear-gradient(90deg, #B91C1C, #EF4444); }
+  .prog-pct { font-size: 11px; font-weight: 600; width: 34px; text-align: right; }
+  .ppg { color: var(--green); } .ppr { color: var(--red); }
+
+  .c-card-foot {
+    background: #0F1B2D; padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .pot-lbl { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .pot-val { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 800; background: linear-gradient(90deg, #F59E0B, #10B981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .timer-lbl { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+
+  /* ---- LEADERBOARD ---- */
+  .lb-hdr { padding: 16px 22px 10px; flex-shrink: 0; }
+  .lb-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
+  .lb-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+  .my-bar {
+    margin: 0 14px 12px;
+    background: var(--card); border: 1px solid var(--border2);
+    border-radius: 16px; padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+    flex-shrink: 0;
+  }
+  .ring-wrap { position: relative; width: 50px; height: 50px; flex-shrink: 0; }
+  .ring-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring-pct { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 800; color: var(--green); line-height: 1; }
+  .ring-done-lbl { font-size: 8px; color: var(--dim); }
+  .my-info { flex: 1; }
+  .my-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .my-steps-lbl { font-size: 11px; color: var(--dim); margin-top: 2px; }
+  .rank-chip { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 800; padding: 4px 12px; border-radius: 10px; background: rgba(34,197,94,0.1); border: 0.5px solid rgba(34,197,94,0.3); color: var(--green); }
+
+  .podium-row { display: flex; gap: 8px; padding: 0 14px 10px; flex-shrink: 0; }
+  .pod-card { flex: 1; background: var(--card); border-radius: 14px; border: 0.5px solid var(--border2); padding: 10px 6px; text-align: center; }
+  .pod-card.gold-border { border-color: var(--gold); }
+  .pod-av { width: 36px; height: 36px; border-radius: 50%; margin: 0 auto 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .av-g { background: linear-gradient(135deg, #F59E0B, #D97706); color: #0B1120; }
+  .av-s { background: #475569; color: #E2E8F0; }
+  .av-b { background: #78350F; color: #FDE68A; }
+  .av-y { background: #1E3A5F; color: #93C5FD; }
+  .av-p { background: #2D1B4E; color: #C4B5FD; }
+  .pod-name { font-size: 10px; color: var(--muted); }
+  .pod-steps { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); }
+  .pod-crown { font-size: 14px; }
+
+  .cutoff { display: flex; align-items: center; gap: 8px; padding: 6px 14px; flex-shrink: 0; }
+  .cutoff-line { flex: 1; height: 1.5px; background: repeating-linear-gradient(90deg, var(--red) 0, var(--red) 6px, transparent 6px, transparent 12px); }
+  .cutoff-txt { font-size: 9px; font-weight: 700; color: var(--red); letter-spacing: 0.1em; white-space: nowrap; }
+
+  .lb-list { flex: 1; overflow-y: auto; padding: 0 14px 12px; }
+  .lb-list::-webkit-scrollbar { display: none; }
+  .lb-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border-radius: 12px; padding: 9px 12px;
+    margin-bottom: 8px; border: 0.5px solid var(--border2);
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .lb-row.danger { border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.04); }
+  .lb-rank { font-family: 'Barlow Condensed', sans-serif; font-size: 17px; font-weight: 700; color: var(--dim); width: 18px; }
+  .lb-av { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .lb-info { flex: 1; }
+  .lb-nm { font-size: 13px; font-weight: 500; color: var(--text); }
+  .lb-st { font-size: 11px; color: var(--dim); }
+  .lb-st span { color: var(--muted); }
+  .flame-btn {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--bg); border: 0.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s; color: var(--dim); flex-shrink: 0;
+  }
+  .flame-btn:hover { border-color: var(--red); color: var(--red); }
+  .flame-btn i { font-size: 15px; }
+  .lose-tag { font-size: 9px; color: var(--red); background: rgba(239,68,68,0.1); border-radius: 4px; padding: 2px 5px; border: 0.5px solid rgba(239,68,68,0.25); font-weight: 600; flex-shrink: 0; }
+
+  /* ---- VAULT ---- */
+  .vault-hero {
+    margin: 0 14px 14px;
+    background: var(--card); border: 1px solid var(--border2);
+    border-radius: 22px; padding: 26px 20px; text-align: center;
+  }
+  .vault-ico { font-size: 44px; color: var(--gold); margin-bottom: 10px; }
+  .vault-lbl { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.14em; margin-bottom: 6px; }
+  .vault-big { font-family: 'Barlow Condensed', sans-serif; font-size: 58px; font-weight: 900; line-height: 1; background: linear-gradient(90deg, #F59E0B, #10B981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .vault-note { font-size: 11px; color: var(--dim); margin-top: 6px; }
+
+  .sgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 12px; }
+  .scard { background: var(--card); border-radius: 14px; border: 0.5px solid var(--border2); padding: 14px; }
+  .scard-lbl { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .scard-val { font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-weight: 800; color: var(--text); }
+  .scard-sub { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+  /* ---- STAKE MODAL ---- */
+  .stake-overlay {
+    position: absolute; inset: 0; background: rgba(5,10,20,0.85);
+    display: flex; align-items: flex-end; z-index: 50;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .stake-overlay.open { opacity: 1; pointer-events: all; }
+  .stake-sheet {
+    width: 100%; background: var(--surface);
+    border-radius: 28px 28px 0 0; padding: 20px;
+    transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+    border-top: 1px solid var(--border2);
+  }
+  .stake-overlay.open .stake-sheet { transform: translateY(0); }
+  .sheet-handle { width: 40px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 20px; }
+  .sheet-title { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+  .sheet-sub { font-size: 12px; color: var(--dim); margin-bottom: 20px; }
+
+  .stake-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .stake-opt {
+    background: var(--card); border: 1.5px solid var(--border2);
+    border-radius: 14px; padding: 12px; text-align: center; cursor: pointer; transition: all 0.15s;
+  }
+  .stake-opt:hover { border-color: var(--green); }
+  .stake-opt.selected { border-color: var(--green); background: var(--green-glow); }
+  .stake-opt-amt { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 800; color: var(--text); }
+  .stake-opt-lbl { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .stake-opt.selected .stake-opt-amt { color: var(--green); }
+
+  .stake-summary { background: var(--card); border-radius: 14px; border: 0.5px solid var(--border2); padding: 14px; margin-bottom: 16px; }
+  .stake-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .stake-row:last-child { margin-bottom: 0; border-top: 0.5px solid var(--border); padding-top: 8px; color: var(--text); font-weight: 600; }
+  .stake-row span { color: var(--text); }
+
+  .confirm-btn {
+    width: 100%; padding: 15px; border: none; border-radius: 14px; cursor: pointer;
+    background: linear-gradient(135deg, var(--green), var(--green-dark));
+    font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #0B1120;
+    transition: opacity 0.15s; margin-bottom: 10px;
+  }
+  .confirm-btn:hover { opacity: 0.9; }
+  .confirm-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .cancel-btn {
+    width: 100%; padding: 13px; border: 0.5px solid var(--border2); border-radius: 14px;
+    background: none; color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; cursor: pointer;
+  }
+
+  /* ---- TOAST ---- */
+  .toast {
+    position: absolute; top: 14px; left: 12px; right: 12px; z-index: 100;
+    background: var(--card); border: 1px solid var(--red);
+    border-radius: 16px; padding: 12px 14px;
+    display: flex; align-items: flex-start; gap: 10px;
+    transform: translateY(-90px); transition: transform 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+  .toast.show { transform: translateY(0); }
+  .toast-ico { color: var(--red); font-size: 18px; flex-shrink: 0; }
+  .toast-body { font-size: 12px; color: #CBD5E1; line-height: 1.45; }
+  .toast-body strong { color: var(--text); font-weight: 600; }
+
+  /* ---- SUCCESS SCREEN ---- */
+  .success-screen {
+    position: absolute; inset: 0; background: var(--bg); z-index: 60;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    padding: 30px;
+  }
+  .success-screen.open { opacity: 1; pointer-events: all; }
+  .success-ico { font-size: 64px; color: var(--green); }
+  .success-title { font-family: 'Barlow Condensed', sans-serif; font-size: 36px; font-weight: 900; color: var(--text); text-align: center; }
+  .success-sub { font-size: 14px; color: var(--muted); text-align: center; line-height: 1.5; }
+  .success-amt { font-family: 'Barlow Condensed', sans-serif; font-size: 52px; font-weight: 900; background: linear-gradient(90deg, #F59E0B, #10B981); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .success-btn { width: 100%; padding: 15px; border: none; border-radius: 14px; cursor: pointer; background: linear-gradient(135deg, var(--green), var(--green-dark)); font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #0B1120; margin-top: 10px; }
+
+  /* ---- PROFILE ---- */
+  .prof-hero { margin: 0 14px 12px; background: var(--card); border: 0.5px solid var(--border2); border-radius: 20px; padding: 22px; text-align: center; }
+  .prof-av { width: 66px; height: 66px; border-radius: 50%; background: linear-gradient(135deg, var(--green), var(--green-dark)); margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: #0B1120; }
+  .prof-name { font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 800; color: var(--text); }
+  .prof-sub { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .badge-row { display: flex; justify-content: center; gap: 6px; margin-top: 12px; }
+  .badge { font-size: 10px; font-weight: 600; padding: 3px 10px; border-radius: 8px; }
+  .badge-g { background: rgba(34,197,94,0.1); border: 0.5px solid rgba(34,197,94,0.3); color: var(--green); }
+  .badge-b { background: rgba(59,130,246,0.1); border: 0.5px solid rgba(59,130,246,0.3); color: #93C5FD; }
+
+  .payout-list { padding: 0 14px; }
+  .payout-row { display: flex; justify-content: space-between; align-items: center; background: var(--card); border-radius: 12px; border: 0.5px solid var(--border2); padding: 12px 14px; margin-bottom: 8px; }
+  .payout-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .payout-date { font-size: 11px; color: var(--dim); margin-top: 1px; }
+  .payout-win { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 800; color: var(--green); }
+  .payout-loss { font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 800; color: var(--red); }
+
+  /* ---- NEW CHALLENGE ---- */
+  .new-ch-form { padding: 0 14px; display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; }
+  .form-group { background: var(--card); border: 0.5px solid var(--border2); border-radius: 16px; padding: 14px 16px; }
+  .form-label { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+  .form-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-opt {
+    border: 1px solid var(--border2); border-radius: 12px; padding: 10px;
+    background: var(--bg); cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .form-opt.sel { border-color: var(--green); background: var(--green-glow); }
+  .form-opt-ico { font-size: 20px; color: var(--muted); margin-bottom: 4px; }
+  .form-opt.sel .form-opt-ico { color: var(--green); }
+  .form-opt-lbl { font-size: 11px; color: var(--dim); }
+  .form-opt.sel .form-opt-lbl { color: var(--green); }
+
+  .duration-row { display: flex; gap: 6px; }
+  .dur-btn { flex: 1; padding: 10px 6px; background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; color: var(--dim); font-size: 12px; font-weight: 500; cursor: pointer; text-align: center; transition: all 0.15s; }
+  .dur-btn.sel { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+
+  .target-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .target-input { flex: 1; background: var(--bg); border: 1px solid var(--border2); border-radius: 10px; padding: 10px 12px; color: var(--text); font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700; outline: none; }
+  .target-input:focus { border-color: var(--green); }
+  .target-unit { font-size: 12px; color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="phone-shell">
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span id="clock">9:41</span>
+    <div class="status-icons">
+      <i class="ti ti-wifi"></i>
+      <i class="ti ti-signal-4g"></i>
+      <i class="ti ti-battery-3"></i>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">
+    <i class="ti ti-alert-triangle toast-ico"></i>
+    <div class="toast-body"><strong>Santosh overtook you!</strong> You're now 2nd — losing your £10 stake. Get moving!</div>
+  </div>
+
+  <!-- SUCCESS OVERLAY -->
+  <div class="success-screen" id="successScreen">
+    <i class="ti ti-circle-check success-ico"></i>
+    <div class="success-title">Stake Locked!</div>
+    <div class="success-sub">Your buy-in is secured in the vault</div>
+    <div class="success-amt" id="successAmt">£10.00</div>
+    <div class="success-sub" style="font-size:12px;">Wallet balance updated. Good luck!</div>
+    <button class="success-btn" onclick="closeSuccess()">View Leaderboard</button>
+  </div>
+
+  <!-- APP BODY -->
+  <div class="app-body" id="appBody">
+
+    <!-- ======= LOBBY ======= -->
+    <div class="screen active" id="screen-lobby">
+      <div class="hdr">
+        <div class="logo">GYMBUDDY</div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <i class="ti ti-bell" style="font-size:20px;color:var(--dim);cursor:pointer;"></i>
+          <div class="avatar-circle">YO</div>
+        </div>
+      </div>
+
+      <div class="wallet-bar">
+        <div>
+          <div class="wallet-label">Demo Wallet</div>
+          <div class="wallet-amount" id="walletDisplay">£150.00</div>
+          <div class="wallet-sub">Dummy funds · Not real money</div>
+        </div>
+        <div class="wallet-badge"><i class="ti ti-coin" style="font-size:14px;"></i> Play Mode</div>
+      </div>
+
+      <div class="scroll">
+        <div class="sec-lbl">Active Matches</div>
+
+        <!-- Card 1 - Winning -->
+        <div class="c-card win-border" onclick="openStake('7-Day Step War', 70000, 'STEPS', 60, '14h 22m', 73, 58)">
+          <div class="c-card-top">
+            <div>
+              <div class="c-card-title">7-Day Step War</div>
+              <div class="c-card-sub">6 players · Steps target</div>
+            </div>
+            <div class="live-pill"><div class="pulse"></div> Live</div>
+          </div>
+          <div class="c-prog-area">
+            <div class="prog-row">
+              <div class="prog-lbl">You</div>
+              <div class="prog-bg"><div class="prog-fill pf-green" style="width:73%"></div></div>
+              <div class="prog-pct ppg">73%</div>
+            </div>
+            <div class="prog-row">
+              <div class="prog-lbl">Avg</div>
+              <div class="prog-bg"><div class="prog-fill pf-red" style="width:58%"></div></div>
+              <div class="prog-pct ppr">58%</div>
+            </div>
+          </div>
+          <div class="c-card-foot">
+            <div><div class="pot-lbl">Current Pot</div><div class="pot-val">£60.00</div></div>
+            <div class="timer-lbl"><i class="ti ti-clock" style="font-size:13px;"></i> Ends in 14h 22m</div>
+          </div>
+        </div>
+
+        <!-- Card 2 - Losing -->
+        <div class="c-card lose-border" onclick="openStake('Calorie Crusher', 3500, 'CALORIES', 40, '2d 6h', 34, 81)">
+          <div class="c-card-top">
+            <div>
+              <div class="c-card-title">Calorie Crusher</div>
+              <div class="c-card-sub">4 players · Calories target</div>
+            </div>
+            <div class="risk-pill">At Risk</div>
+          </div>
+          <div class="c-prog-area">
+            <div class="prog-row">
+              <div class="prog-lbl">You</div>
+              <div class="prog-bg"><div class="prog-fill pf-red" style="width:34%"></div></div>
+              <div class="prog-pct ppr">34%</div>
+            </div>
+            <div class="prog-row">
+              <div class="prog-lbl">Leader</div>
+              <div class="prog-bg"><div class="prog-fill pf-green" style="width:81%"></div></div>
+              <div class="prog-pct ppg">81%</div>
+            </div>
+          </div>
+          <div class="c-card-foot">
+            <div><div class="pot-lbl">Current Pot</div><div class="pot-val">£40.00</div></div>
+            <div class="timer-lbl"><i class="ti ti-clock" style="font-size:13px;"></i> Ends in 2d 6h</div>
+          </div>
+        </div>
+
+        <!-- Card 3 - New -->
+        <div class="c-card" onclick="switchTo('new-challenge')">
+          <div class="c-card-top">
+            <div>
+              <div class="c-card-title">Gym Visit Month</div>
+              <div class="c-card-sub">Invite pending · 3 friends</div>
+            </div>
+            <div style="background:rgba(245,158,11,0.1);border:0.5px solid rgba(245,158,11,0.3);border-radius:20px;padding:3px 9px;font-size:10px;color:#F59E0B;font-weight:600;">Pending</div>
+          </div>
+          <div class="c-prog-area">
+            <div class="prog-row">
+              <div class="prog-lbl">Target</div>
+              <div class="prog-bg"><div class="prog-fill" style="width:0%;background:#334155;"></div></div>
+              <div class="prog-pct" style="color:var(--dim);">Starts soon</div>
+            </div>
+          </div>
+          <div class="c-card-foot">
+            <div><div class="pot-lbl">Projected Pot</div><div class="pot-val">£40.00</div></div>
+            <div class="timer-lbl"><i class="ti ti-calendar" style="font-size:13px;"></i> Starts Jun 1st</div>
+          </div>
+        </div>
+
+        <div style="padding:0 14px 20px;">
+          <button class="confirm-btn" onclick="switchTo('new-challenge')" style="margin-bottom:0;">+ Create New Challenge</button>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <button class="nav-btn active" onclick="switchTo('lobby')"><i class="ti ti-layout-grid"></i>Lobby</button>
+        <button class="nav-btn" onclick="switchTo('leaderboard')"><i class="ti ti-trophy"></i>Board</button>
+        <button class="nav-btn" onclick="switchTo('vault')"><i class="ti ti-lock"></i>Vault</button>
+        <button class="nav-btn" onclick="switchTo('profile')"><i class="ti ti-user"></i>Profile</button>
+      </div>
+    </div>
+
+    <!-- ======= LEADERBOARD ======= -->
+    <div class="screen" id="screen-leaderboard">
+      <div class="lb-hdr">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div class="lb-title">7-Day Step War</div>
+            <div class="lb-sub">Live Leaderboard · 14h 22m left</div>
+          </div>
+          <div class="live-pill"><div class="pulse"></div> Live</div>
+        </div>
+      </div>
+
+      <div class="my-bar">
+        <div class="ring-wrap">
+          <svg width="50" height="50" viewBox="0 0 50 50">
+            <circle cx="25" cy="25" r="20" fill="none" stroke="#1A2840" stroke-width="5"/>
+            <circle cx="25" cy="25" r="20" fill="none" stroke="#22C55E" stroke-width="5" stroke-dasharray="125.7" stroke-dashoffset="33.9" stroke-linecap="round" transform="rotate(-90 25 25)"/>
+          </svg>
+          <div class="ring-inner">
+            <div class="ring-pct">73%</div>
+            <div class="ring-done-lbl">done</div>
+          </div>
+        </div>
+        <div class="my-info">
+          <div class="my-name">You (Yusuf)</div>
+          <div class="my-steps-lbl" id="myStepsLabel">51,100 / 70,000 steps</div>
+        </div>
+        <div class="rank-chip" id="myRankChip">#1</div>
+      </div>
+
+      <div class="podium-row">
+        <div class="pod-card" style="order:2;flex:1.15;" id="pod1">
+          <div class="pod-crown">👑</div>
+          <div class="pod-av av-g" id="pod1av">YO</div>
+          <div class="pod-name" id="pod1name">Yusuf</div>
+          <div class="pod-steps" id="pod1steps">51,100</div>
+        </div>
+        <div class="pod-card gold-border" style="order:1;" id="pod2">
+          <div class="pod-crown" style="font-size:12px;">🥈</div>
+          <div class="pod-av av-s" id="pod2av">SA</div>
+          <div class="pod-name" id="pod2name">Santosh</div>
+          <div class="pod-steps" id="pod2steps">48,720</div>
+        </div>
+        <div class="pod-card" style="order:3;" id="pod3">
+          <div class="pod-crown" style="font-size:12px;">🥉</div>
+          <div class="pod-av av-y" id="pod3av">JK</div>
+          <div class="pod-name" id="pod3name">Jamie</div>
+          <div class="pod-steps" id="pod3steps">42,300</div>
+        </div>
+      </div>
+
+      <div class="cutoff">
+        <div class="cutoff-line"></div>
+        <div class="cutoff-txt">Losing Buy-in</div>
+        <div class="cutoff-line"></div>
+      </div>
+
+      <div class="lb-list" id="lbList">
+        <div class="lb-row danger">
+          <div class="lb-rank">4</div>
+          <div class="lb-av av-b">PR</div>
+          <div class="lb-info">
+            <div class="lb-nm">Priya</div>
+            <div class="lb-st">38,450 <span>steps</span></div>
+          </div>
+          <div class="lose-tag">Losing £10</div>
+          <div class="flame-btn" onclick="sendFlame('Priya')"><i class="ti ti-flame"></i></div>
+        </div>
+        <div class="lb-row danger">
+          <div class="lb-rank">5</div>
+          <div class="lb-av av-y">MK</div>
+          <div class="lb-info">
+            <div class="lb-nm">Marcus</div>
+            <div class="lb-st">31,200 <span>steps</span></div>
+          </div>
+          <div class="lose-tag">Losing £10</div>
+          <div class="flame-btn" onclick="sendFlame('Marcus')"><i class="ti ti-flame"></i></div>
+        </div>
+        <div class="lb-row danger">
+          <div class="lb-rank">6</div>
+          <div class="lb-av av-p">LT</div>
+          <div class="lb-info">
+            <div class="lb-nm">Layla</div>
+            <div class="lb-st">24,800 <span>steps</span></div>
+          </div>
+          <div class="lose-tag">Losing £10</div>
+          <div class="flame-btn" onclick="sendFlame('Layla')"><i class="ti ti-flame"></i></div>
+        </div>
+      </div>
+
+      <div style="padding:10px 14px;flex-shrink:0;">
+        <button class="confirm-btn" style="padding:12px;font-size:15px;" onclick="simulateLiveUpdate()">⚡ Simulate Live Update</button>
+      </div>
+
+      <div class="nav-bar">
+        <button class="nav-btn" onclick="switchTo('lobby')"><i class="ti ti-layout-grid"></i>Lobby</button>
+        <button class="nav-btn active" onclick="switchTo('leaderboard')"><i class="ti ti-trophy"></i>Board</button>
+        <button class="nav-btn" onclick="switchTo('vault')"><i class="ti ti-lock"></i>Vault</button>
+        <button class="nav-btn" onclick="switchTo('profile')"><i class="ti ti-user"></i>Profile</button>
+      </div>
+    </div>
+
+    <!-- ======= VAULT ======= -->
+    <div class="screen" id="screen-vault">
+      <div class="hdr">
+        <div class="logo">The Vault</div>
+        <i class="ti ti-safe" style="font-size:24px;color:var(--gold);"></i>
+      </div>
+
+      <div class="scroll">
+        <div class="vault-hero">
+          <div class="vault-ico"><i class="ti ti-lock"></i></div>
+          <div class="vault-lbl">Total Locked Prize Pot</div>
+          <div class="vault-big" id="vaultDisplay">£100.00</div>
+          <div class="vault-note">Secured via MangoPay · FCA Regulated · Demo Mode</div>
+        </div>
+
+        <div class="sgrid">
+          <div class="scard">
+            <div class="scard-lbl">Players In</div>
+            <div class="scard-val">6</div>
+            <div class="scard-sub">All paid</div>
+          </div>
+          <div class="scard">
+            <div class="scard-lbl">Your Stake</div>
+            <div class="scard-val" id="yourStakeDisplay">£10</div>
+            <div class="scard-sub">Locked in</div>
+          </div>
+          <div class="scard">
+            <div class="scard-lbl">Platform Fee</div>
+            <div class="scard-val">2%</div>
+            <div class="scard-sub">£2.00 total</div>
+          </div>
+          <div class="scard">
+            <div class="scard-lbl">Net Payout</div>
+            <div class="scard-val" style="color:var(--green);" id="netPayoutDisplay">£98.00</div>
+            <div class="scard-sub">Winner takes all</div>
+          </div>
+        </div>
+
+        <div style="padding:0 14px 12px;">
+          <div style="background:var(--card);border-radius:16px;border:0.5px solid var(--border2);padding:16px;">
+            <div class="scard-lbl" style="margin-bottom:12px;">Payout Timeline</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;"></div>
+                <div style="font-size:12px;color:#CBD5E1;">Challenge ends — 23:59:59 UTC</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0;"></div>
+                <div style="font-size:12px;color:#CBD5E1;">Terra API verifies step data</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div>
+                <div style="font-size:12px;color:#CBD5E1;">Instant payout · UK Faster Payments</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding:0 14px 24px;">
+          <button class="confirm-btn" onclick="switchTo('lobby')">+ Join Another Challenge</button>
+        </div>
+      </div>
+
+      <div class="nav-bar">
+        <button class="nav-btn" onclick="switchTo('lobby')"><i class="ti ti-layout-grid"></i>Lobby</button>
+        <button class="nav-btn" onclick="switchTo('leaderboard')"><i class="ti ti-trophy"></i>Board</button>
+        <button class="nav-btn active" onclick="switchTo('vault')"><i class="ti ti-lock"></i>Vault</button>
+        <button class="nav-btn" onclick="switchTo('profile')"><i class="ti ti-user"></i>Profile</button>
+      </div>
+    </div>
+
+    <!-- ======= PROFILE ======= -->
+    <div class="screen" id="screen-profile">
+      <div class="hdr"><div class="logo">My Stats</div></div>
+      <div class="scroll">
+        <div class="prof-hero">
+          <div class="prof-av">YO</div>
+          <div class="prof-name">Yusuf O.</div>
+          <div class="prof-sub">Member since Jan 2025 · Demo Account</div>
+          <div class="badge-row">
+            <div class="badge badge-g">Bank Linked</div>
+            <div class="badge badge-b">HealthKit</div>
+          </div>
+        </div>
+
+        <div class="sgrid" style="margin-bottom:12px;">
+          <div class="scard">
+            <div class="scard-lbl">Won</div>
+            <div class="scard-val" style="color:var(--green);">7</div>
+            <div class="scard-sub">All-time</div>
+          </div>
+          <div class="scard">
+            <div class="scard-lbl">Earned</div>
+            <div class="scard-val" style="color:var(--green);">£214</div>
+            <div class="scard-sub">Net winnings</div>
+          </div>
+          <div class="scard">
+            <div class="scard-lbl">Win Rate</div>
+            <div class="scard-val">78%</div>
+            <div class="scard-sub">9 played</div>
+          </div>
+          <div class="scard">
+            <div class="scard-lbl">Steps</div>
+            <div class="scard-val">1.2M</div>
+            <div class="scard-sub">Lifetime</div>
+          </div>
+        </div>
+
+        <div class="sec-lbl">Recent Payouts</div>
+        <div class="payout-list">
+          <div class="payout-row">
+            <div><div class="payout-name">5K Steps Sprint</div><div class="payout-date">15 May 2025</div></div>
+            <div class="payout-win">+£45</div>
+          </div>
+          <div class="payout-row">
+            <div><div class="payout-name">Gym Visit Month</div><div class="payout-date">2 May 2025</div></div>
+            <div class="payout-loss">-£10</div>
+          </div>
+          <div class="payout-row">
+            <div><div class="payout-name">Calorie War April</div><div class="payout-date">30 Apr 2025</div></div>
+            <div class="payout-win">+£80</div>
+          </div>
+          <div class="payout-row">
+            <div><div class="payout-name">January Step War</div><div class="payout-date">31 Jan 2025</div></div>
+            <div class="payout-win">+£89</div>
+          </div>
+        </div>
+        <div style="height:20px;"></div>
+      </div>
+
+      <div class="nav-bar">
+        <button class="nav-btn" onclick="switchTo('lobby')"><i class="ti ti-layout-grid"></i>Lobby</button>
+        <button class="nav-btn" onclick="switchTo('leaderboard')"><i class="ti ti-trophy"></i>Board</button>
+        <button class="nav-btn" onclick="switchTo('vault')"><i class="ti ti-lock"></i>Vault</button>
+        <button class="nav-btn active" onclick="switchTo('profile')"><i class="ti ti-user"></i>Profile</button>
+      </div>
+    </div>
+
+    <!-- ======= NEW CHALLENGE ======= -->
+    <div class="screen" id="screen-new-challenge">
+      <div class="hdr">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;border-radius:10px;background:var(--card);border:0.5px solid var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;" onclick="switchTo('lobby')">
+            <i class="ti ti-arrow-left" style="font-size:18px;color:var(--muted);"></i>
+          </div>
+          <div class="logo" style="font-size:20px;">New Challenge</div>
+        </div>
+      </div>
+
+      <div class="scroll">
+        <div class="new-ch-form">
+          <div class="form-group">
+            <div class="form-label">Challenge Type</div>
+            <div class="form-opts">
+              <div class="form-opt sel" onclick="selectOpt(this,'type')">
+                <div class="form-opt-ico"><i class="ti ti-shoe"></i></div>
+                <div class="form-opt-lbl">Step Count</div>
+              </div>
+              <div class="form-opt" onclick="selectOpt(this,'type')">
+                <div class="form-opt-ico"><i class="ti ti-flame"></i></div>
+                <div class="form-opt-lbl">Calories</div>
+              </div>
+              <div class="form-opt" onclick="selectOpt(this,'type')">
+                <div class="form-opt-ico"><i class="ti ti-building"></i></div>
+                <div class="form-opt-lbl">Gym Visits</div>
+              </div>
+              <div class="form-opt" onclick="selectOpt(this,'type')">
+                <div class="form-opt-ico"><i class="ti ti-run"></i></div>
+                <div class="form-opt-lbl">Active Mins</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">Duration</div>
+            <div class="duration-row">
+              <div class="dur-btn" onclick="selectDur(this)">3 Days</div>
+              <div class="dur-btn sel" onclick="selectDur(this)">7 Days</div>
+              <div class="dur-btn" onclick="selectDur(this)">14 Days</div>
+              <div class="dur-btn" onclick="selectDur(this)">30 Days</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">Target</div>
+            <div class="target-row">
+              <input class="target-input" type="number" value="70000" id="targetInput">
+              <div class="target-unit">steps</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label">Buy-In Per Player</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+              <div class="stake-opt" onclick="selectStakeOpt(this,5)"><div class="stake-opt-amt">£5</div><div class="stake-opt-lbl">Casual</div></div>
+              <div class="stake-opt selected" onclick="selectStakeOpt(this,10)"><div class="stake-opt-amt">£10</div><div class="stake-opt-lbl">Standard</div></div>
+              <div class="stake-opt" onclick="selectStakeOpt(this,25)"><div class="stake-opt-amt">£25</div><div class="stake-opt-lbl">Serious</div></div>
+              <div class="stake-opt" onclick="selectStakeOpt(this,50)"><div class="stake-opt-amt">£50</div><div class="stake-opt-lbl">Spicy</div></div>
+              <div class="stake-opt" onclick="selectStakeOpt(this,100)"><div class="stake-opt-amt">£100</div><div class="stake-opt-lbl">Big Dog</div></div>
+              <div class="stake-opt" onclick="selectStakeOpt(this,200)"><div class="stake-opt-amt">£200</div><div class="stake-opt-lbl">Madness</div></div>
+            </div>
+            <div style="font-size:11px;color:var(--dim);padding:10px;background:var(--bg);border-radius:10px;border:0.5px solid var(--border);">
+              <span style="color:var(--muted);">Projected pot with 6 players: </span>
+              <span style="color:var(--green);font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;" id="projPot">£60.00</span>
+            </div>
+          </div>
+
+          <button class="confirm-btn" onclick="createChallenge()">🔒 Create & Lock Challenge</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end app-body -->
+
+  <!-- STAKE BOTTOM SHEET -->
+  <div class="stake-overlay" id="stakeOverlay" onclick="closeStake(event)">
+    <div class="stake-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title" id="sheetTitle">Join: 7-Day Step War</div>
+      <div class="sheet-sub" id="sheetSub">Target: 70,000 steps · Ends in 14h 22m</div>
+
+      <div class="stake-options">
+        <div class="stake-opt" onclick="selectBuyIn(this, 5)"><div class="stake-opt-amt">£5</div><div class="stake-opt-lbl">Casual</div></div>
+        <div class="stake-opt selected" onclick="selectBuyIn(this, 10)"><div class="stake-opt-amt">£10</div><div class="stake-opt-lbl">Standard</div></div>
+        <div class="stake-opt" onclick="selectBuyIn(this, 25)"><div class="stake-opt-amt">£25</div><div class="stake-opt-lbl">Serious</div></div>
+        <div class="stake-opt" onclick="selectBuyIn(this, 50)"><div class="stake-opt-amt">£50</div><div class="stake-opt-lbl">Spicy</div></div>
+        <div class="stake-opt" onclick="selectBuyIn(this, 100)"><div class="stake-opt-amt">£100</div><div class="stake-opt-lbl">Big Dog</div></div>
+        <div class="stake-opt" onclick="selectBuyIn(this, 200)"><div class="stake-opt-amt">£200</div><div class="stake-opt-lbl">Madness</div></div>
+      </div>
+
+      <div class="stake-summary">
+        <div class="stake-row">Your buy-in <span id="buyin-display">£10.00</span></div>
+        <div class="stake-row">Platform fee (2%) <span id="fee-display">£0.20</span></div>
+        <div class="stake-row">Wallet balance after <span id="balance-after">£140.00</span></div>
+        <div class="stake-row">Your total deducted <span id="total-deducted">£10.00</span></div>
+      </div>
+
+      <button class="confirm-btn" id="confirmBtn" onclick="confirmStake()">🔒 Lock In Stake</button>
+      <button class="cancel-btn" onclick="closeStakeBtn()">Cancel</button>
+    </div>
+  </div>
+
+</div><!-- end phone-shell -->
+
+<script>
+  let wallet = 150;
+  let selectedBuyIn = 10;
+  let liveUpdateCount = 0;
+  let newChallengeStake = 10;
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clock').textContent = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+
+  function switchTo(name) {
+    document.querySelectorAll('.screen').forEach(s => {
+      s.classList.remove('active','back');
+    });
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const target = document.getElementById('screen-' + name);
+    if(target) target.classList.add('active');
+    const navMap = { lobby:'lobby', leaderboard:'leaderboard', vault:'vault', profile:'profile' };
+    if(navMap[name]) {
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        if(b.getAttribute('onclick') && b.getAttribute('onclick').includes("'" + name + "'")) b.classList.add('active');
+      });
+    }
+  }
+
+  function openStake(title, target, metric, pot, timer, myPct, avgPct) {
+    document.getElementById('sheetTitle').textContent = 'Join: ' + title;
+    const unit = metric === 'STEPS' ? 'steps' : metric === 'CALORIES' ? 'kcal' : 'visits';
+    document.getElementById('sheetSub').textContent = 'Target: ' + target.toLocaleString() + ' ' + unit + ' · Ends in ' + timer;
+    selectedBuyIn = 10;
+    document.querySelectorAll('.stake-opt').forEach(o => o.classList.remove('selected'));
+    document.querySelectorAll('.stake-opt')[1].classList.add('selected');
+    updateStakeUI();
+    document.getElementById('stakeOverlay').classList.add('open');
+  }
+
+  function closeStake(e) {
+    if(e.target === document.getElementById('stakeOverlay')) closeStakeBtn();
+  }
+  function closeStakeBtn() {
+    document.getElementById('stakeOverlay').classList.remove('open');
+  }
+
+  function selectBuyIn(el, amt) {
+    document.querySelectorAll('.stake-opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedBuyIn = amt;
+    updateStakeUI();
+  }
+
+  function updateStakeUI() {
+    const fee = selectedBuyIn * 0.02;
+    const after = wallet - selectedBuyIn;
+    document.getElementById('buyin-display').textContent = '£' + selectedBuyIn.toFixed(2);
+    document.getElementById('fee-display').textContent = '£' + fee.toFixed(2);
+    document.getElementById('balance-after').textContent = after >= 0 ? '£' + after.toFixed(2) : 'Insufficient funds';
+    document.getElementById('total-deducted').textContent = '£' + selectedBuyIn.toFixed(2);
+    document.getElementById('confirmBtn').disabled = after < 0;
+  }
+
+  function confirmStake() {
+    if(wallet < selectedBuyIn) return;
+    wallet -= selectedBuyIn;
+    document.getElementById('walletDisplay').textContent = '£' + wallet.toFixed(2);
+    document.getElementById('stakeOverlay').classList.remove('open');
+    document.getElementById('successAmt').textContent = '£' + selectedBuyIn.toFixed(2);
+    document.getElementById('successScreen').classList.add('open');
+    document.getElementById('yourStakeDisplay').textContent = '£' + selectedBuyIn;
+    const newNet = (100 + selectedBuyIn) * 0.98;
+    document.getElementById('netPayoutDisplay').textContent = '£' + newNet.toFixed(2);
+    const newVault = 100 + selectedBuyIn;
+    document.getElementById('vaultDisplay').textContent = '£' + newVault.toFixed(2);
+  }
+
+  function closeSuccess() {
+    document.getElementById('successScreen').classList.remove('open');
+    switchTo('leaderboard');
+  }
+
+  function simulateLiveUpdate() {
+    liveUpdateCount++;
+    const toast = document.getElementById('toast');
+    const messages = [
+      { msg: '<strong>Santosh overtook you!</strong> You\'re now 2nd. Get moving — you\'re losing £10!', rank: '#2' },
+      { msg: '<strong>You reclaimed 1st!</strong> Santosh is right behind you. Keep pushing!', rank: '#1' },
+      { msg: '<strong>Jamie is climbing fast!</strong> Now only 1,200 steps behind you.', rank: '#1' },
+      { msg: '<strong>New personal best pace!</strong> You\'re pulling away. Pot is £60.', rank: '#1' },
+    ];
+    const m = messages[liveUpdateCount % messages.length];
+    document.querySelector('.toast-body').innerHTML = m.msg;
+    document.getElementById('myRankChip').textContent = m.rank;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 4000);
+    const step = [51100, 53200, 54800, 56100];
+    const s = step[liveUpdateCount % step.length];
+    document.getElementById('myStepsLabel').textContent = s.toLocaleString() + ' / 70,000 steps';
+  }
+
+  function sendFlame(name) {
+    const toast = document.getElementById('toast');
+    document.querySelector('.toast-body').innerHTML = '<strong>Flame sent to ' + name + '!</strong> They just got a full-screen alert on their phone. Ruthless.';
+    toast.style.borderColor = '#F59E0B';
+    toast.classList.add('show');
+    setTimeout(() => { toast.classList.remove('show'); toast.style.borderColor = ''; }, 3500);
+  }
+
+  function selectOpt(el, group) {
+    el.closest('.form-opts').querySelectorAll('.form-opt').forEach(o => o.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+
+  function selectDur(el) {
+    el.closest('.duration-row').querySelectorAll('.dur-btn').forEach(b => b.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+
+  function selectStakeOpt(el, amt) {
+    el.closest('.form-group').querySelectorAll('.stake-opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    newChallengeStake = amt;
+    document.getElementById('projPot').textContent = '£' + (amt * 6).toFixed(2);
+  }
+
+  function createChallenge() {
+    if(wallet < newChallengeStake) { alert('Insufficient demo funds!'); return; }
+    wallet -= newChallengeStake;
+    document.getElementById('walletDisplay').textContent = '£' + wallet.toFixed(2);
+    document.getElementById('successAmt').textContent = '£' + newChallengeStake.toFixed(2);
+    document.getElementById('successScreen').classList.add('open');
+  }
+</script>
+</body>
+</html>
